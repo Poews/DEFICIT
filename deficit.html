@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Calculadora de Déficit Calórico</title>
+<style>
+  :root{
+    --bg:#0f1724; --card:#0b1220; --muted:#9aa4b2; --accent:#f97316; --glass: rgba(255,255,255,0.03);
+    --radius:12px; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  html,body{height:100%; margin:0;}
+  body{min-height:100vh; display:flex; align-items:center; justify-content:center; background:
+    linear-gradient(180deg,#071022 0%, #091223 60%); color:#e6eef6; padding:28px;}
+  .container{width:100%; max-width:980px; display:grid; grid-template-columns:1fr 420px; gap:20px;}
+  @media (max-width:980px){ .container{grid-template-columns:1fr; padding:10px;} }
+  .card{background:linear-gradient(180deg,var(--card), #06101a); border-radius:var(--radius); padding:18px; box-shadow: 0 6px 20px rgba(2,6,23,0.6); }
+  h1{margin:0 0 8px 0; font-size:1.25rem;}
+  .muted{color:var(--muted); font-size:0.92rem;}
+  label{display:block; font-size:0.9rem; margin-top:12px; color:#dfeaf6;}
+  .row{display:flex; gap:10px; align-items:center; margin-top:10px;}
+  input[type="number"], select{width:100%; padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.04); background:var(--glass); color:inherit; font-size:0.95rem;}
+  .small{width:120px;}
+  .btn{display:inline-block; margin-top:14px; padding:10px 14px; border-radius:10px; background:linear-gradient(90deg,var(--accent),#ff8a3d); color:#08121a; cursor:pointer; border:none; font-weight:600;}
+  .result{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:10px; padding:12px; margin-top:12px;}
+  .stat{display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px dashed rgba(255,255,255,0.02);}
+  .stat:last-child{border-bottom:0;}
+  .warning{background:#3b1a18; color:#ffd1c6; padding:8px; border-radius:8px; margin-top:8px; font-size:0.94rem;}
+  footer{margin-top:10px; font-size:0.82rem; color:var(--muted);}
+  .toggle{display:flex; gap:8px; align-items:center; margin-top:8px;}
+  .chips{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;}
+  .chip{padding:6px 8px; border-radius:8px; background:rgba(255,255,255,0.02); cursor:pointer; user-select:none;}
+  /* Flecha volver */
+  .back{
+    position:fixed;
+    left:18px;
+    top:18px;
+    z-index:999;
+    background: rgba(255,255,255,0.04);
+    color: #e6eef6;
+    padding:8px 10px;
+    border-radius:8px;
+    text-decoration:none;
+    font-weight:600;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+  }
+  .back:hover{ background: rgba(255,255,255,0.07); transform:translateY(-2px); }
+</style>
+</head>
+<body>
+  <a class="back" href="index.html">⬅ Volver</a>
+
+  <div class="container">
+    <div class="card">
+      <h1>Calculadora de Déficit Calórico</h1>
+      <div class="muted">Calcula BMR, TDEE y te sugiere calorías objetivo y macros.</div>
+
+      <label>Sexo</label>
+      <div class="row">
+        <select id="sex">
+          <option value="male">Masculino</option>
+          <option value="female">Femenino</option>
+        </select>
+        <select id="units" style="max-width:140px;">
+          <option value="metric">kg / cm</option>
+          <option value="imperial">lb / in</option>
+        </select>
+      </div>
+
+      <label>Edad</label>
+      <input id="age" type="number" min="10" max="120" value="25" />
+
+      <div class="row">
+        <div style="flex:1">
+          <label>Peso</label>
+          <input id="weight" type="number" min="20" max="500" value="70" />
+        </div>
+        <div style="flex:1; margin-left:6px">
+          <label>Altura</label>
+          <input id="height" type="number" min="90" max="250" value="175" />
+        </div>
+      </div>
+
+      <label>Nivel de actividad</label>
+      <select id="activity">
+        <option value="1.2">Sedentario (poco o nada de ejercicio)</option>
+        <option value="1.375">Ligero (1–3 días/sem)</option>
+        <option value="1.55" selected>Moderado (3–5 días/sem)</option>
+        <option value="1.725">Activo (6–7 días/sem)</option>
+        <option value="1.9">Muy activo (trabajo físico / entrenamiento doble)</option>
+      </select>
+
+      <label>Objetivo</label>
+      <select id="goal">
+        <option value="maintain">Mantener peso</option>
+        <option value="lose" selected>Perder peso</option>
+        <option value="gain">Ganar peso</option>
+      </select>
+
+      <div class="row" style="align-items:center;">
+        <button id="calc" class="btn">Calcular</button>
+        <div style="margin-left:auto">
+          <label style="font-size:0.82rem; margin:0">Peso meta (opcional)</label>
+          <input id="targetWeight" type="number" placeholder="ej. 65" class="small" />
+        </div>
+      </div>
+
+      <div id="explain" class="muted" style="margin-top:12px;">
+        Fórmula: <strong>Mifflin–St Jeor</strong> para BMR y multiplicador de actividad para TDEE.
+      </div>
+
+      <footer>Seguro: recomendamos no bajar de 1200 kcal/día (mujeres) ni 1400 kcal/día (hombres) sin supervisión médica.</footer>
+    </div>
+
+    <div class="card">
+      <h1>Resultados</h1>
+      <div id="resultsArea" class="result">
+        <div class="stat"><div>BMR</div><div id="bmr">—</div></div>
+        <div class="stat"><div>TDEE (gasto total)</div><div id="tdee">—</div></div>
+
+        <div style="margin-top:10px;">
+          <strong>Calorías objetivo sugeridas</strong>
+          <div class="chips" id="calorieChips">
+            <!-- chips inserted by JS -->
+          </div>
+        </div>
+
+        <div id="macros" style="margin-top:12px;">
+          <!-- macros here -->
+        </div>
+
+        <div id="warnings"></div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <strong>Notas rápidas</strong>
+        <ul class="muted" style="padding-left:18px; margin:8px 0;">
+          <li>Déficit moderado seguro: ~250–500 kcal/día (pérdida de ~0.25–0.5 kg/sem).</li>
+          <li>Déficit mayor (&gt;750 kcal) puede causar mayor pérdida muscular y fatiga.</li>
+          <li>Prioriza proteína alta si estás en déficit para conservar masa muscular.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // Utilidades
+  function round(n){ return Math.round(n); }
+  function toFixedSafe(n){ return Math.round(n); }
+
+  // Fórmula Mifflin–St Jeor
+  function calcBMR({sex, age, weightKg, heightCm}){
+    if(sex === 'male') return 10*weightKg + 6.25*heightCm - 5*age + 5;
+    return 10*weightKg + 6.25*heightCm - 5*age - 161;
+  }
+
+  // Conversión
+  function lbToKg(lb){ return lb * 0.45359237; }
+  function inToCm(inches){ return inches * 2.54; }
+
+  const el = id => document.getElementById(id);
+
+  document.getElementById('units').addEventListener('change', (e)=>{
+    const u = e.target.value;
+    if(u==='metric'){
+      el('weight').placeholder = 'kg';
+      el('height').placeholder = 'cm';
+    } else {
+      el('weight').placeholder = 'lb';
+      el('height').placeholder = 'in';
+    }
+  });
+
+  document.getElementById('calc').addEventListener('click', doCalc);
+
+  function doCalc(){
+    const sex = el('sex').value;
+    let age = parseFloat(el('age').value) || 0;
+    let weight = parseFloat(el('weight').value) || 0;
+    let height = parseFloat(el('height').value) || 0;
+    const units = el('units').value;
+    const activity = parseFloat(el('activity').value) || 1.2;
+    const goal = el('goal').value;
+    const targetWeight = parseFloat(el('targetWeight').value) || null;
+
+    // Validaciones básicas
+    const warnings = [];
+    if(age < 10 || age > 120) warnings.push('Edad fuera de rango típico.');
+    if(weight <= 0) { alert('Ingresa un peso válido.'); return; }
+    if(height <= 0) { alert('Ingresa una altura válida.'); return; }
+
+    // Convertir a metric si vienen en imperial
+    let weightKg = weight;
+    let heightCm = height;
+    if(units === 'imperial'){
+      weightKg = lbToKg(weight);
+      heightCm = inToCm(height);
+    }
+
+    const bmr = calcBMR({sex, age, weightKg, heightCm});
+    const tdee = bmr * activity;
+
+    // Sugerencias de déficit
+    const suggestions = [
+      {label:'Mantener', kcal: Math.round(tdee)},
+      {label:'Déficit leve (-250)', kcal: Math.round(tdee - 250)},
+      {label:'Déficit moderado (-500)', kcal: Math.round(tdee - 500)},
+      {label:'Déficit alto (-750)', kcal: Math.round(tdee - 750)},
+    ];
+
+    if(goal === 'gain'){
+      suggestions.push({label:'Superávit leve (+250)', kcal: Math.round(tdee + 250)});
+      suggestions.push({label:'Superávit moderado (+500)', kcal: Math.round(tdee + 500)});
+    }
+
+    const minSafe = (sex==='male') ? 1400 : 1200;
+    el('bmr').textContent = Math.round(bmr) + ' kcal/día';
+    el('tdee').textContent = Math.round(tdee) + ' kcal/día';
+
+    const chips = el('calorieChips');
+    chips.innerHTML = '';
+    suggestions.forEach(s=>{
+      const d = document.createElement('div');
+      d.className = 'chip';
+      d.textContent = `${s.label}: ${s.kcal} kcal/día`;
+      d.addEventListener('click', ()=> showMacro(s.kcal, weightKg, sex));
+      chips.appendChild(d);
+    });
+
+    const defaultTarget = suggestions.find(s => s.label.includes('-500')) || suggestions[0];
+    showMacro(defaultTarget.kcal, weightKg, sex);
+
+    const warnEl = el('warnings');
+    warnEl.innerHTML = '';
+    if(defaultTarget.kcal < minSafe) {
+      const w = document.createElement('div');
+      w.className = 'warning';
+      w.textContent = `Advertencia: la cifra sugerida (${defaultTarget.kcal} kcal/día) está por debajo del límite general seguro (${minSafe} kcal/día) para tu sexo. Consulta a un profesional de salud antes de seguir un déficit tan bajo.`;
+      warnEl.appendChild(w);
+    }
+    if(targetWeight && goal==='lose') {
+      const kcalDiff = Math.round((weightKg - targetWeight) * 7700);
+      if(kcalDiff <= 0) {
+        const w = document.createElement('div');
+        w.className = 'warning';
+        w.textContent = `Tu peso objetivo no es menor que tu peso actual — revisa el valor.`;
+        warnEl.appendChild(w);
+      } else {
+        const weeklyLossKcal = 500 * 7;
+        const weeks = Math.ceil(kcalDiff / weeklyLossKcal);
+        const info = document.createElement('div');
+        info.className = 'muted';
+        info.style.marginTop='10px';
+        info.textContent = `Estimación rápida: con un déficit de 500 kcal/día tomaría aproximadamente ${weeks} semana(s) alcanzar ${targetWeight} kg (esto es sólo una aproximación).`;
+        warnEl.appendChild(info);
+      }
+    }
+  }
+
+  function showMacro(totalKcal, weightKg, sex){
+    const protein_g_per_kg = 1.8;
+    const protein_g = Math.max( Math.round(protein_g_per_kg * weightKg), 30);
+    const protein_kcal = protein_g * 4;
+
+    const fat_pct = 0.25;
+    const fat_kcal = Math.round(totalKcal * fat_pct);
+    const fat_g = Math.round(fat_kcal / 9);
+
+    const carbs_kcal = totalKcal - (protein_kcal + fat_kcal);
+    const carbs_g = Math.max(0, Math.round(carbs_kcal / 4));
+
+    const mac = el('macros');
+    mac.innerHTML = `
+      <div style="font-weight:600; margin-bottom:6px;">Macros (estimado)</div>
+      <div class="stat"><div>Proteína</div><div>${protein_g} g (${protein_kcal} kcal)</div></div>
+      <div class="stat"><div>Grasas</div><div>${fat_g} g (${fat_kcal} kcal)</div></div>
+      <div class="stat"><div>Carbohidratos</div><div>${carbs_g} g (${carbs_kcal} kcal)</div></div>
+    `;
+  }
+
+  // Ejecutar con valores por defecto
+  doCalc();
+</script>
+</body>
+</html>
